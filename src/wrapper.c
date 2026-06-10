@@ -1,7 +1,6 @@
 #include "wrapper.h"
 
-enum process
-{
+enum process {
    swhms,
    battery,
    arecord,
@@ -12,8 +11,7 @@ enum process
    NUM_CHILDREN
 };
 
-enum pipefds
-{
+enum pipefds {
    swhmsInfo,
    batInfo,
    opcodePipe,
@@ -26,29 +24,25 @@ enum pipefds
    NUM_PIPES
 };
 
-void sigint_handler(int sig)
-{
+void sigint_handler(int sig) {
    (void)sig;
    // Send SIGTERM to entire process group
    kill(0, SIGTERM);
 }
 
-void sigterm_handler(int sig)
-{
+void sigterm_handler(int sig) {
    (void)sig;
    return;
 }
 
-void sigterm2_handler(int sig)
-{
+void sigterm2_handler(int sig) {
    (void)sig;
    while (wait(NULL) > 0)
       ;
    _exit(0);
 }
 
-int main(void)
-{
+int main(void) {
    setpgid(0, 0); // make parent the leader of a new process group
    signal(SIGINT, sigint_handler);
    signal(SIGTERM, sigterm_handler);
@@ -71,17 +65,13 @@ int main(void)
       ;
 }
 
-void arecordProcess(pid_t child[], int pipefd[][2])
-{
+void arecordProcess(pid_t child[], int pipefd[][2]) {
    child[arecord] = fork();
-   if (child[arecord] == 0)
-   {
+   if (child[arecord] == 0) {
       signal(SIGTERM, sigterm2_handler);
-      while (1)
-      {
+      while (1) {
          pid_t grandChild = fork();
-         if (grandChild == 0)
-         {
+         if (grandChild == 0) {
             int card, device;
             if (getAudioHW(&card, &device) < 0)
                exit(1);
@@ -98,8 +88,8 @@ void arecordProcess(pid_t child[], int pipefd[][2])
             close(devnull);
             fprintf(stderr, "launching arecord\n");
             fflush(stderr);
-            execlp("arecord", "arecord", "-D", plughw, "-f", "S16_LE",
-                   "-c", "1", "-r", "48000", "-t", "raw", NULL);
+            execlp("arecord", "arecord", "-D", plughw, "-f", "S16_LE", "-c",
+                   "1", "-r", "48000", "-t", "raw", NULL);
             perror("execlp arecord failed");
             exit(1);
          }
@@ -107,20 +97,16 @@ void arecordProcess(pid_t child[], int pipefd[][2])
          while (wait(NULL) > 0)
             ;
       }
-   }
-   else if (child[arecord] < 0)
-   {
+   } else if (child[arecord] < 0) {
       perror("fork");
       exit(-1);
    }
    return;
 }
 
-void keypadProcess(pid_t child[], int pipefd[][2])
-{
+void keypadProcess(pid_t child[], int pipefd[][2]) {
    child[keyPad] = fork();
-   if (child[keyPad] == 0)
-   {
+   if (child[keyPad] == 0) {
       // setsid();
       int openList[] = {pipefd[button][1]};
       int openLen = sizeof(openList) / sizeof(int);
@@ -134,24 +120,20 @@ void keypadProcess(pid_t child[], int pipefd[][2])
       execl("keypad", "keypad", NULL);
       perror("execlp(): keypad");
       exit(1);
-   }
-   else if (child[keyPad] < 0)
-   {
+   } else if (child[keyPad] < 0) {
       perror("fork");
       exit(-1);
    }
    return;
 }
 
-void debugScreenProcess(pid_t child[], int pipefd[][2])
-{
+void debugScreenProcess(pid_t child[], int pipefd[][2]) {
    child[debugScreen] = fork();
-   if (child[debugScreen] == 0)
-   {
+   if (child[debugScreen] == 0) {
       int openList[] = {pipefd[instrumentPipe][1], pipefd[swhmsInfo][0],
-                        pipefd[opcodePipe][1], pipefd[forwardedCommand][1],
-                        pipefd[swhmsCommand][0], pipefd[batInfo][0],
-                        pipefd[button][0], pipefd[forwardedInfo][1]};
+                        pipefd[opcodePipe][1],     pipefd[forwardedCommand][1],
+                        pipefd[swhmsCommand][0],   pipefd[batInfo][0],
+                        pipefd[button][0],         pipefd[forwardedInfo][1]};
       int openLen = sizeof(openList) / sizeof(int);
       leaveOpen(pipefd, NUM_PIPES, openList, openLen);
       dupIO(pipefd[instrumentPipe][1], debugScreenOutInstrument);
@@ -168,20 +150,16 @@ void debugScreenProcess(pid_t child[], int pipefd[][2])
       execl("./debugScreen", "debugScreen", NULL);
       perror("execl(): debugScreen");
       exit(-1);
-   }
-   else if (child[debugScreen] < 0)
-   {
+   } else if (child[debugScreen] < 0) {
       perror("fork: debugScreen");
       exit(-1);
    }
    return;
 }
 
-void batteryProcess(pid_t child[], int pipefd[][2])
-{
+void batteryProcess(pid_t child[], int pipefd[][2]) {
    child[battery] = fork();
-   if (child[battery] == 0)
-   {
+   if (child[battery] == 0) {
       // setsid();
       int openList[] = {pipefd[batInfo][1]};
       int openLen = sizeof(openList) / sizeof(int);
@@ -194,20 +172,16 @@ void batteryProcess(pid_t child[], int pipefd[][2])
       execl("./battery", "battery", NULL);
       perror("execl(): battery");
       exit(-1);
-   }
-   else if (child[battery] < 0)
-   {
+   } else if (child[battery] < 0) {
       perror("fork: battery");
       exit(-1);
    }
    return;
 }
 
-void swhmsProcess(pid_t child[], int pipefd[][2])
-{
+void swhmsProcess(pid_t child[], int pipefd[][2]) {
    child[swhms] = fork();
-   if (child[swhms] == 0)
-   {
+   if (child[swhms] == 0) {
       // setsid();
       int openList[] = {pipefd[swhmsInfo][1], pipefd[opcodePipe][0],
                         pipefd[swhmsCommand][1], pipefd[instrumentPipe][0],
@@ -227,20 +201,16 @@ void swhmsProcess(pid_t child[], int pipefd[][2])
       execl("./swhms", "swhms", NULL);
       perror("execl(): swhms");
       exit(-1);
-   }
-   else if (child[swhms] < 0)
-   {
+   } else if (child[swhms] < 0) {
       perror("fork: swhms");
       exit(-1);
    }
    return;
 }
 
-void uartProcess(pid_t child[], int pipefd[][2])
-{
+void uartProcess(pid_t child[], int pipefd[][2]) {
    child[uart] = fork();
-   if (child[uart] == 0)
-   {
+   if (child[uart] == 0) {
       // setsid();
       int openList[] = {pipefd[forwardedCommand][0]};
       int openLen = sizeof(openList) / sizeof(int);
@@ -253,20 +223,16 @@ void uartProcess(pid_t child[], int pipefd[][2])
       execl("./uart", "uart", NULL);
       perror("execl(): uart");
       exit(-1);
-   }
-   else if (child[uart] < 0)
-   {
+   } else if (child[uart] < 0) {
       perror("fork: swhms");
       exit(-1);
    }
    return;
 }
 
-void alsaProcess(pid_t child[], int pipefd[][2])
-{
+void alsaProcess(pid_t child[], int pipefd[][2]) {
    child[alsa] = fork();
-   if (child[alsa] == 0)
-   {
+   if (child[alsa] == 0) {
       // setsid();
       int openList[] = {pipefd[forwardedInfo][0]};
       int openLen = sizeof(openList) / sizeof(int);
@@ -279,9 +245,7 @@ void alsaProcess(pid_t child[], int pipefd[][2])
       execl("./alsa", "alsa", NULL);
       perror("execl(): alsa");
       exit(-1);
-   }
-   else if (child[alsa] < 0)
-   {
+   } else if (child[alsa] < 0) {
       perror("fork: alsa");
       exit(-1);
    }

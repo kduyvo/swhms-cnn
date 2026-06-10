@@ -1,39 +1,4 @@
 #include "volumeModulation.h"
-
-// int main(){
-//     uint16_t inputAmplitude;
-//     uint8_t instrument = 0;
-//     struct modeModOut output;
-//     presetInit();
-//     while(readIO(STDIN_FILENO, &inputAmplitude, sizeof inputAmplitude) > 0){
-//         readIO(STDIN_FILENO, &instrument, sizeof instrument);
-//         output.midiNum = getMidiNum(instrument);
-//         if (inputAmplitude <= FLOOR_AMPLITUDE){
-//             output.velocity = 0;
-//             output.cc11 = 0;
-//         }
-//         else if (inputAmplitude >= CEIL_AMPLITUDE) {
-//             output.velocity = 127;
-//             output.cc11 = 127;
-//         }
-//         else {
-//             uint32_t temp = (inputAmplitude - FLOOR_AMPLITUDE) * 126;
-//             uint32_t velocity = 1 + (temp + RANGE/2) / (RANGE);
-//             output.velocity = (uint8_t) velocity;
-//             output.cc11 = (uint8_t) velocity + 5;
-//             if (output.cc11 > 127)
-//                 output.cc11 = 127;
-//         }
-//         writeIO(STDOUT_FILENO, &output, sizeof output);
-//     }
-
-//     // close(volModInAmplitude);
-//     // close(volModInInstrument);
-//     // close(volModOut);
-//     return 0
-// }
-
-#include "volumeModulation.h"
 #include <math.h>
 
 static uint8_t map_curve(uint16_t inputAmplitude) {
