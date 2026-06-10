@@ -1,0 +1,5 @@
+BasedOnStyle: LLVM
+BreakBeforeBraces: Attach
+IndentWidth: 3
+ContinuationIndentWidth: 3
+IndentCaseLabels: true
