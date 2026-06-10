@@ -89,7 +89,8 @@ void arecordProcess(pid_t child[], int pipefd[][2]) {
             fprintf(stderr, "launching arecord\n");
             fflush(stderr);
             execlp("arecord", "arecord", "-D", plughw, "-f", "S16_LE", "-c",
-                   "1", "-r", "48000", "-t", "raw", NULL);
+                   "1", "-r", "48000", "--period-size=256",
+                   "--buffer-size=1024", "-t", "raw", NULL);
             perror("execlp arecord failed");
             exit(1);
          }
